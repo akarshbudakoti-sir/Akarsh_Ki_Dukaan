@@ -1,7 +1,7 @@
 (() => {
 const cfg=window.AK_CONFIG||{},status=document.getElementById("adminStatus"),loginPanel=document.getElementById("loginPanel"),manager=document.getElementById("manager");
 if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY){status.textContent="Setup needed: check config.js.";return;}
-const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,lock:async(name,acquireTimeout,fn)=>await fn()}}),$=id=>document.getElementById(id),bucket=cfg.STORAGE_BUCKET||"app-icons",notSpecified="Not Specified";
+const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY),$=id=>document.getElementById(id),bucket=cfg.STORAGE_BUCKET||"app-icons",notSpecified="Not Specified";
 let categories=[],allApps=[];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function formatSize(value){const text=String(value??"").trim();const match=text.match(/^(\d+(?:\.\d+)?|\.\d+)\s*(?:MB)?$/i);return match?match[1]+" MB":text;}
