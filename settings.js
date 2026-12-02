@@ -48,6 +48,11 @@
   /* Tracks items whose last download attempt failed, for the Retry state. */
   const failed = new Set();
   /* Download icon, from his reference: arrow down into a tray. */
+  const APPEAR_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.3 0 2-.9 2-1.9 0-1.5-1.2-1.7-1.2-2.9 0-1 .8-1.7 1.8-1.7H17a3.8 3.8 0 0 0 3.8-3.8C20.8 6.7 16.9 3.2 12 3.2Z"/>' +
+    '<circle cx="7.6" cy="11.3" r="1.1" fill="currentColor"/><circle cx="10.4" cy="7.4" r="1.1" fill="currentColor"/>' +
+    '<circle cx="15" cy="7.7" r="1.1" fill="currentColor"/></svg>';
   const DL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M12 3.5v10.5"/><path d="m6.8 9.8 5.2 5.2 5.2-5.2"/>' +
@@ -266,7 +271,7 @@
   const ROWS = [
     { id: "admin",    icon: '<span class="set-icon-admin"></span>', label: "Admin",            sub: "Manage apps and categories" },
     { id: "downloads",icon: DL_ICON, label: "Downloads",     sub: "Apps you tapped Download on" },
-    { id: "appear",   icon: '<span class="set-icon-appear" style="font-size:20px">🎨</span>',  label: "Appearances",      sub: "Mode, theme, glass, wallpaper" },
+    { id: "appear",   icon: APPEAR_ICON,  label: "Appearances",      sub: "Mode, theme, glass, wallpaper" },
     { id: "update",   icon: '<span class="set-icon-wa"></span>',  label: "Request an App Update",sub: "Message Akarsh on WhatsApp" },
     { id: "about",    icon: '<span class="set-icon-about"></span>', label: "About",            sub: "Version and developer" },
   ];
@@ -521,4 +526,3 @@
     document.addEventListener("DOMContentLoaded", () => { wireButton(); openFromNav(); });
   } else { wireButton(); openFromNav(); }
 })();
-
