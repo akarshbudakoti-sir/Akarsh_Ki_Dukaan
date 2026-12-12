@@ -247,14 +247,21 @@
     document.body.appendChild(screen);
     return screen;
   }
-  function hasSettingsState() { return !!(history.state && history.state.k === "settings"); }
+  /* The Settings entry carries a hash so the URL really changes. Pushing a
+     state with the same URL gave the Android wrapper nothing to go back to,
+     so Back closed the app instead of returning to the store. */
+  const SETTINGS_HASH = "#modstore-settings";
+  function hasSettingsState() {
+    return !!((history.state && history.state.k === "settings") || location.hash === SETTINGS_HASH);
+  }
   function openSettings() {
     ensureScreen();
     view = "root";
     renderView();
     document.body.style.overflow = "hidden";
     if (!hasSettingsState()) {
-      try { history.pushState({ k: "settings" }, "", window.location.href); } catch (_) {}
+      try { history.pushState({ k: "settings" }, "", location.pathname + location.search + SETTINGS_HASH); }
+      catch (_) { try { location.hash = SETTINGS_HASH; } catch (__) {} }
     }
   }
   function closeSettings(skipHistory) {
@@ -263,9 +270,11 @@
     document.body.style.overflow = "";
     if (!skipHistory && hasSettingsState()) history.back();
   }
-  window.addEventListener("popstate", (e) => {
-    if (screen && !(e.state && e.state.k === "settings")) closeSettings(true);
-  });
+  function settingsBackCheck() {
+    if (screen && !hasSettingsState()) closeSettings(true);
+  }
+  window.addEventListener("popstate", settingsBackCheck);
+  window.addEventListener("hashchange", settingsBackCheck);
 
   /* ---------- views ---------- */
   const ROWS = [
@@ -516,7 +525,7 @@
      the history entry belonged to an open Settings screen (Back from admin). */
   function openFromNav() {
     let want = false;
-    try { if (location.hash === "#settings") want = true; } catch (_) {}
+    try { if (location.hash === "#settings" || location.hash === SETTINGS_HASH) want = true; } catch (_) {}
     try { if (history.state && history.state.k === "settings") want = true; } catch (_) {}
     if (!want) return;
     try { history.replaceState({ k: "home" }, "", location.pathname + location.search); } catch (_) {}
