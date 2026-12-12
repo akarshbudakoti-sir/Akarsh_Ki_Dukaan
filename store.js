@@ -103,7 +103,9 @@ const shownCategory=value=>!value?notSpecified:value;
     const b=e.target.closest("[data-cat]");
     if(b){selectedCategory=b.dataset.cat;loadedLimit=20;render();}
   });
-  search.addEventListener("input",()=>{loadedLimit=20;render();});
+  /* Typing while the box still holds focus from an earlier search must also
+     create the search history entry, or Back would leave the page again. */
+  search.addEventListener("input",()=>{if(search.value.trim()&&!document.body.classList.contains("search-mode"))enterSearch();loadedLimit=20;render();});
   search.setAttribute("type","search");search.setAttribute("enterkeyhint","search");search.setAttribute("autocomplete","off");
   document.querySelector("label.search").insertAdjacentHTML("afterend",'<p id="searchInfo" class="search-info"></p>');
   let prevCategory="All Apps",searchHistoryOpen=false;
