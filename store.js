@@ -66,14 +66,27 @@ const shownCategory=value=>!value?notSpecified:value;
       `<button class="chip chip-more" data-more aria-expanded="${categoriesExpanded}">${categoriesExpanded?"Show less":"More"} <span aria-hidden="true">${categoriesExpanded?"⌃":"⌄"}</span></button>`;
     requestAnimationFrame(arrangeCategories);
   }
+  /* ---------- Back button ----------
+     Every screen (search, app details, settings) gets its own history entry
+     with its own hash in the URL. Before this, search mode pushed no entry at
+     all, and the other screens pushed a state while keeping the same URL, so
+     Back left the page - and the Android wrapper around the site closed the
+     app instead of returning to the store. */
+  const HASH_SEARCH="#modstore-search",HASH_DETAILS="#modstore-app",HASH_SETTINGS="#modstore-settings";
+  const hashKind=()=>location.hash===HASH_SEARCH?"search":location.hash===HASH_DETAILS?"details":location.hash===HASH_SETTINGS?"settings":"home";
+  const hashOf=kind=>kind==="search"?HASH_SEARCH:kind==="details"?HASH_DETAILS:kind==="settings"?HASH_SETTINGS:"";
+  const screenKind=()=>{const fromHash=hashKind();if(fromHash!=="home")return fromHash;const k=history.state&&history.state.k;return k||"home";};
+  function pushScreen(kind){try{history.pushState({k:kind},"",location.pathname+location.search+hashOf(kind));}catch(_){try{if(hashOf(kind))location.hash=hashOf(kind);}catch(__){}}}
+  function replaceScreen(kind){try{history.replaceState({k:kind},"",location.pathname+location.search+hashOf(kind));}catch(_){try{if(kind!=="home"&&hashOf(kind))location.hash=hashOf(kind);}catch(__){}}}
   function removeDetails(){const screen=document.getElementById("appDetailsScreen");if(screen)screen.remove();document.body.style.overflow="";}
-  const hasDetailsState=()=>!!(history.state&&history.state.k==="details");
-  function closeDetails(){removeDetails();if(hasDetailsState())history.back();}
-  window.addEventListener("popstate",e=>{if(document.getElementById("appDetailsScreen")&&!(e.state&&e.state.k==="details"))removeDetails();});
-  try{if(!history.state||!history.state.k)history.replaceState({k:"home"},"",window.location.href);}catch(_){}
+  function closeDetails(){removeDetails();if(screenKind()==="details")history.back();}
+  function syncScreens(){const kind=screenKind();if(kind!=="details")removeDetails();if(kind!=="search")exitSearchMode();}
+  window.addEventListener("popstate",syncScreens);
+  window.addEventListener("hashchange",syncScreens);
+  try{const startKind=hashKind()==="settings"?"settings":"home";history.replaceState({k:startKind},"",location.pathname+location.search+(startKind==="settings"?HASH_SETTINGS:""));}catch(_){}
   function openAppDetails(app){
     if(document.getElementById("appDetailsScreen"))removeDetails();
-    if(!hasDetailsState())history.pushState({k:"details"},"",window.location.href);
+    if(screenKind()!=="details")pushScreen("details");
     const screen=document.createElement("section");screen.id="appDetailsScreen";screen.className="app-details-screen";
     const icon=app.icon_url?`<img src="${esc(app.icon_url)}" alt="${esc(app.name)}">`:esc((app.name||"A").slice(0,2).toUpperCase());
     const url=String(app.download_url||"").trim();const customName1=String(app.download_name||"").trim();const customName2=String(app.download_name2||"").trim();
@@ -94,9 +107,10 @@ const shownCategory=value=>!value?notSpecified:value;
   search.setAttribute("type","search");search.setAttribute("enterkeyhint","search");search.setAttribute("autocomplete","off");
   document.querySelector("label.search").insertAdjacentHTML("afterend",'<p id="searchInfo" class="search-info"></p>');
   let prevCategory="All Apps",searchHistoryOpen=false;
-  const restoreBrowsing=()=>{document.body.classList.remove("search-mode","has-query");selectedCategory=prevCategory;loadedLimit=20;render();};
-  const enterSearch=()=>{if(document.body.classList.contains("search-mode"))return;prevCategory=selectedCategory;selectedCategory="All Apps";loadedLimit=20;document.body.classList.add("search-mode");window.scrollTo(0,0);render();};
-  const exitSearch=()=>{if(search.value.trim()||!document.body.classList.contains("search-mode"))return;restoreBrowsing();};
+  function exitSearchMode(){if(!document.body.classList.contains("search-mode"))return;document.body.classList.remove("search-mode","has-query");search.value="";selectedCategory=prevCategory;loadedLimit=20;render();}
+  const restoreBrowsing=exitSearchMode;
+  const enterSearch=()=>{if(document.body.classList.contains("search-mode"))return;prevCategory=selectedCategory;selectedCategory="All Apps";loadedLimit=20;document.body.classList.add("search-mode");window.scrollTo(0,0);render();pushScreen("search");};
+  const exitSearch=()=>{if(search.value.trim()||!document.body.classList.contains("search-mode"))return;exitSearchMode();if(screenKind()==="search")replaceScreen("home");};
   search.addEventListener("focus",enterSearch);
   search.addEventListener("blur",exitSearch);
   search.addEventListener("input",()=>{if(!search.value.trim()&&document.activeElement!==search)exitSearch();});
