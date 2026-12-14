@@ -6,38 +6,11 @@
   if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY){status.textContent="Setup needed: check config.js.";return;}
   const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
   document.documentElement.style.setProperty("--store-wallpaper-url","#000");
-  let rows=[],categoryNames=[],selectedCategory="All Apps",categoriesExpanded=false,loadedLimit=20;
+  let rows=[],categoryNames=[],selectedCategory="All Apps",loadedLimit=20;
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function formatSize(value){const text=String(value??"").trim();const match=text.match(/^(\d+(?:\.\d+)?|\.\d+)\s*(?:MB)?$/i);return match?match[1]+" MB":text;}
   function formatVersion(value){const text=String(value??"").trim();if(!text||text.toLowerCase()==="unknown")return text||"Unknown";return "v"+text.replace(/^[vV]\s*/,"");}
 const shownCategory=value=>!value?notSpecified:value;
-  /* Lays out the category chips (how many rows fit before "+N more").
-     Hoisted out of render() so resize can re-arrange without re-rendering
-     the whole grid (the old double more.click() caused full re-renders on
-     mobile scroll, when the browser toolbar toggles and fires resize). */
-  const arrangeCategories=()=>{
-    const more=cats.querySelector("[data-more]");
-    if(!more)return;
-    const chips=[...cats.querySelectorAll("[data-cat]")];
-    chips.forEach(chip=>{chip.hidden=false;});
-    more.hidden=false;
-    more.textContent="More ⌄";
-    if(categoriesExpanded){more.textContent="Show less ⌃";return;}
-    const rowTops=()=>[...new Set(chips.filter(chip=>!chip.hidden).map(chip=>chip.offsetTop))].sort((a,b)=>a-b);
-    let tops=rowTops();
-    if(tops.length<=2){more.hidden=true;return;}
-    const secondRowTop=tops[1];
-    chips.forEach(chip=>{if(chip.offsetTop>secondRowTop)chip.hidden=true;});
-    let visible=chips.filter(chip=>!chip.hidden);
-    while(more.offsetTop>secondRowTop && visible.length){
-      const last=visible.pop();
-      last.hidden=true;
-      tops=rowTops();
-    }
-    const hiddenCount=chips.filter(chip=>chip.hidden).length;
-    more.hidden=hiddenCount===0;
-    more.textContent=`+${hiddenCount} more ⌄`;
-  };
   function render(){
     const q=search.value.trim().toLowerCase();
     let filtered=rows.filter(a=>(selectedCategory==="All Apps"||selectedCategory==="Recently Added"||shownCategory(a.category)===selectedCategory)&&`${a.name} ${shownCategory(a.category)} ${a.description||""}`.toLowerCase().includes(q));
@@ -49,7 +22,7 @@ const shownCategory=value=>!value?notSpecified:value;
     const catShown=selectedCategory==="Recently Added"?Math.min(12,catTotal):catTotal;
     document.getElementById("count").textContent=catShown+(catShown===1?" app":" apps");
 
-    grid.innerHTML=shown.map(a=>`<article class="app-card" role="button" tabindex="0" data-app-id="${esc(a.id)}" aria-label="View details for ${esc(a.name)}"><div class="app-icon">${a.icon_url?`<img src="${esc(a.icon_url)}" alt="" onerror="this.style.display='none'">`:esc((a.name||"A").slice(0,2).toUpperCase())}</div><span class="tag">${esc(shownCategory(a.category))}</span><h3>${esc(a.name)}</h3><p>${esc(a.description||"Tap to view app details.")}</p><div class="meta">${esc(formatVersion(a.version))} · ${esc(formatSize(a.size)||"Size unknown")}</div></article>`).join("")||"<p>No apps found in this section.</p>";
+    grid.innerHTML=shown.map(a=>`<article class="app-card" role="button" tabindex="0" data-app-id="${esc(a.id)}" aria-label="View details for ${esc(a.name)}"><div class="app-icon">${a.icon_url?`<img src="${esc(a.icon_url)}" alt="" onerror="this.style.display='none'">`:esc((a.name||"A").slice(0,2).toUpperCase())}</div><span class="tag">${esc(shownCategory(a.category))}</span><h3>${esc(a.name)}</h3><p>${esc(a.description||"Tap to view app details.")}</p><div class="meta">${esc(formatVersion(a.version))} · ${esc(formatSize(a.size)||"Size unknown")}</div></article>`).join("")||"<p class=\"no-results\" role=\"status\" aria-live=\"polite\">"+(q?"No results found":"No apps found in this section.")+"</p>";
     let pager=document.getElementById("loadMoreApps");
     if(!pager){pager=document.createElement("div");pager.id="loadMoreApps";pager.className="load-more-row";grid.insertAdjacentElement("afterend",pager);}
     pager.innerHTML=`<span class="load-count">${shown.length} of ${total} apps loaded</span>${selectedCategory!=="Recently Added"&&shown.length<total?'<button type="button" class="chip" id="loadMoreButton">Load more</button>':""}`;
@@ -61,10 +34,7 @@ const shownCategory=value=>!value?notSpecified:value;
       card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
     });
     const chipItems=[{name:"All Apps"},...categoryNames.map(name=>({name})),{name:"Recently Added"}];
-    cats.classList.toggle("categories-expanded",categoriesExpanded);
-    cats.innerHTML=chipItems.map(c=>`<button class="chip ${c.name===selectedCategory?"selected":""}" data-cat="${esc(c.name)}">${esc(c.name)}</button>`).join("")+
-      `<button class="chip chip-more" data-more aria-expanded="${categoriesExpanded}">${categoriesExpanded?"Show less":"More"} <span aria-hidden="true">${categoriesExpanded?"⌃":"⌄"}</span></button>`;
-    requestAnimationFrame(arrangeCategories);
+    cats.innerHTML=chipItems.map(c=>`<button class="chip ${c.name===selectedCategory?"selected":""}" data-cat="${esc(c.name)}">${esc(c.name)}</button>`).join("");
   }
   /* ---------- Back button ----------
      Every screen (search, app details, settings) gets its own history entry
@@ -98,8 +68,6 @@ const shownCategory=value=>!value?notSpecified:value;
     screen.querySelector("[data-close]").addEventListener("click",closeDetails);
   }
   cats.addEventListener("click",e=>{
-    const more=e.target.closest("[data-more]");
-    if(more){categoriesExpanded=!categoriesExpanded;render();return;}
     const b=e.target.closest("[data-cat]");
     if(b){selectedCategory=b.dataset.cat;loadedLimit=20;render();}
   });
@@ -118,7 +86,7 @@ const shownCategory=value=>!value?notSpecified:value;
   search.addEventListener("input",()=>{if(!search.value.trim()&&document.activeElement!==search)exitSearch();});
   search.addEventListener("keydown",e=>{if(e.key==="Enter"||e.keyCode===13){e.preventDefault();search.blur();}});
   search.addEventListener("search",()=>{if(document.activeElement===search&&search.value.trim())search.blur();});
-  window.addEventListener("resize",()=>{requestAnimationFrame(arrangeCategories);});
+
   async function load(){
     status.textContent="Loading apps…";
     const [{data:apps,error:appsError},{data:catData,error:catError}]=await Promise.all([
