@@ -8,6 +8,8 @@
   document.documentElement.style.setProperty("--store-wallpaper-url","#000");
   let rows=[],categoryNames=[],selectedCategory="All Apps",loadedLimit=20;
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  // Extra download links: one extra URL lives in download_url2/download_name2; two or more are a JSON array of {url,name} in download_url2.
+  function extraDownloads(app){const raw=String(app.download_url2||"").trim();if(!raw)return [];if(raw.charAt(0)==="["){try{const list=JSON.parse(raw);if(Array.isArray(list))return list.map(entry=>typeof entry==="string"?{url:entry,name:""}:{url:String(entry&&entry.url||"").trim(),name:String(entry&&entry.name||"").trim()}).filter(entry=>entry.url);}catch(_){}}return [{url:raw,name:String(app.download_name2||"").trim()}];}
   function formatSize(value){const text=String(value??"").trim();const match=text.match(/^(\d+(?:\.\d+)?|\.\d+)\s*(?:MB)?$/i);return match?match[1]+" MB":text;}
   function formatVersion(value){const text=String(value??"").trim();if(!text||text.toLowerCase()==="unknown")return text||"Unknown";return "v"+text.replace(/^[vV]\s*/,"");}
 const shownCategory=value=>!value?notSpecified:value;
@@ -59,10 +61,9 @@ const shownCategory=value=>!value?notSpecified:value;
     if(screenKind()!=="details")pushScreen("details");
     const screen=document.createElement("section");screen.id="appDetailsScreen";screen.className="app-details-screen";
     const icon=app.icon_url?`<img src="${esc(app.icon_url)}" alt="${esc(app.name)}">`:esc((app.name||"A").slice(0,2).toUpperCase());
-    const url=String(app.download_url||"").trim();const customName1=String(app.download_name||"").trim();const customName2=String(app.download_name2||"").trim();
+    const url=String(app.download_url||"").trim();const customName1=String(app.download_name||"").trim();
     const download=/^https?:\/\//i.test(url)?`<a class="app-details-download" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${customName1?esc(customName1):`Download${app.version?` · ${esc(formatVersion(app.version))}`:""}`}</a>`:"<p class=\"app-details-sub\">Download link not available yet.</p>";
-    const url2=String(app.download_url2||"").trim();
-    const download2=/^https?:\/\//i.test(url2)?`<a class="app-details-download" href="${esc(url2)}" target="_blank" rel="noopener noreferrer">${customName2?esc(customName2):"Download 2 (mirror)"}</a>`:"";
+    const download2=extraDownloads(app).map((entry,index)=>{const label=entry.name?esc(entry.name):(index===0?"Download 2 (mirror)":`Download ${index+2}`);return /^https?:\/\//i.test(entry.url)?`<a class="app-details-download" href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`:"";}).join("");
     screen.innerHTML=`<header class="app-details-top"><button type="button" class="app-details-back" data-close>‹ Back to Home</button><strong>App Details</strong></header><div class="app-details-content"><div class="app-details-hero"><div class="app-details-icon">${icon}</div><div><h1>${esc(app.name)}</h1><div class="app-details-sub">${esc(shownCategory(app.category))}</div><div class="app-details-stats"><span class="app-details-stat">Version ${esc(formatVersion(app.version))}</span><span class="app-details-stat">Size ${esc(formatSize(app.size)||"Unknown")}</span></div></div></div><section class="app-details-section"><h2>About</h2><p>${esc(app.description||"No description provided yet.")}</p></section><section class="app-details-section"><h2>App information</h2><p>Category: ${esc(shownCategory(app.category))}\nVersion: ${esc(app.version||"Unknown")}\nSize: ${esc(formatSize(app.size)||"Unknown")}</p></section>${download}${download2}</div>`;
     document.body.appendChild(screen);document.body.style.overflow="hidden";
     screen.querySelector("[data-close]").addEventListener("click",closeDetails);
