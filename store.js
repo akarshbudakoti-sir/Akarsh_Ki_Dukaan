@@ -8,6 +8,9 @@
   document.documentElement.style.setProperty("--store-wallpaper-url","#000");
   let rows=[],categoryNames=[],selectedCategory="All Apps",loadedLimit=20;
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  // Icons live in Supabase (icon_url), not in this repo, so there are no icon files to convert here.
+  // For Supabase Storage public URLs, ask Supabase for a WebP render; onerror falls back to the original URL.
+  const webpIcon=url=>{const u=String(url||"");return u.includes("/storage/v1/object/public/")?u.replace("/storage/v1/object/public/","/storage/v1/render/image/public/")+(u.includes("?")?"&":"?")+"width=116&height=116&format=webp":u;};
   // Extra download links: one extra URL lives in download_url2/download_name2; two or more are a JSON array of {url,name} in download_url2.
   function extraDownloads(app){const raw=String(app.download_url2||"").trim();if(!raw)return [];if(raw.charAt(0)==="["){try{const list=JSON.parse(raw);if(Array.isArray(list))return list.map(entry=>typeof entry==="string"?{url:entry,name:""}:{url:String(entry&&entry.url||"").trim(),name:String(entry&&entry.name||"").trim()}).filter(entry=>entry.url);}catch(_){}}return [{url:raw,name:String(app.download_name2||"").trim()}];}
   function formatSize(value){const text=String(value??"").trim();const match=text.match(/^(\d+(?:\.\d+)?|\.\d+)\s*(?:MB)?$/i);return match?match[1]+" MB":text;}
@@ -24,12 +27,14 @@ const shownCategory=value=>!value?notSpecified:value;
     const catShown=selectedCategory==="Recently Added"?Math.min(12,catTotal):catTotal;
     document.getElementById("count").textContent=catShown+(catShown===1?" app":" apps");
 
-    grid.innerHTML=shown.map(a=>`<article class="app-card" role="button" tabindex="0" data-app-id="${esc(a.id)}" aria-label="View details for ${esc(a.name)}"><div class="app-icon">${a.icon_url?`<img src="${esc(a.icon_url)}" alt="" onerror="this.style.display='none'">`:esc((a.name||"A").slice(0,2).toUpperCase())}</div><span class="tag">${esc(shownCategory(a.category))}</span><h3>${esc(a.name)}</h3><p>${esc(a.description||"Tap to view app details.")}</p><div class="meta">${esc(formatVersion(a.version))} · ${esc(formatSize(a.size)||"Size unknown")}</div></article>`).join("")||"<p class=\"no-results\" role=\"status\" aria-live=\"polite\">"+(q?"No results found":"No apps found in this section.")+"</p>";
+    grid.innerHTML=shown.map(a=>`<article class="app-card" role="button" tabindex="0" data-app-id="${esc(a.id)}" aria-label="View details for ${esc(a.name)}"><div class="app-icon">${a.icon_url?`<img src="${esc(webpIcon(a.icon_url))}" data-fallback="${esc(a.icon_url)}" alt="" width="58" height="58" loading="lazy" decoding="async" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback;}else{this.style.display='none';}">`:esc((a.name||"A").slice(0,2).toUpperCase())}</div><span class="tag">${esc(shownCategory(a.category))}</span><h3>${esc(a.name)}</h3><p>${esc(a.description||"Tap to view app details.")}</p><div class="meta">${esc(formatVersion(a.version))} · ${esc(formatSize(a.size)||"Size unknown")}</div></article>`).join("")||"<div class=\"no-results\" role=\"status\" aria-live=\"polite\"><p>"+(q?"No apps match your search.":"No apps found in this section.")+"</p>"+(q?'<button type="button" class="chip" id="clearSearchButton">Clear search</button>':"")+"</div>";
     let pager=document.getElementById("loadMoreApps");
     if(!pager){pager=document.createElement("div");pager.id="loadMoreApps";pager.className="load-more-row";grid.insertAdjacentElement("afterend",pager);}
     pager.innerHTML=`<span class="load-count">${shown.length} of ${total} apps loaded</span>${selectedCategory!=="Recently Added"&&shown.length<total?'<button type="button" class="chip" id="loadMoreButton">Load more</button>':""}`;
     const loadBtn=document.getElementById("loadMoreButton");
     if(loadBtn)loadBtn.addEventListener("click",()=>{loadedLimit+=20;render();});
+    const clearBtn=document.getElementById("clearSearchButton");
+    if(clearBtn)clearBtn.addEventListener("click",()=>{search.value="";loadedLimit=20;if(document.body.classList.contains("search-mode")){exitSearchMode();if(screenKind()==="search")replaceScreen("home");}else{render();}});
     grid.querySelectorAll("[data-app-id]").forEach(card=>{
       const open=()=>{const app=rows.find(a=>String(a.id)===card.dataset.appId);if(app)openAppDetails(app);};
       card.addEventListener("click",open);
@@ -74,7 +79,8 @@ const shownCategory=value=>!value?notSpecified:value;
   });
   /* Typing while the box still holds focus from an earlier search must also
      create the search history entry, or Back would leave the page again. */
-  search.addEventListener("input",()=>{if(search.value.trim()&&!document.body.classList.contains("search-mode"))enterSearch();loadedLimit=20;render();});
+  let searchTimer=null;
+  search.addEventListener("input",()=>{if(search.value.trim()&&!document.body.classList.contains("search-mode"))enterSearch();loadedLimit=20;clearTimeout(searchTimer);searchTimer=setTimeout(render,200);});
   search.setAttribute("type","search");search.setAttribute("enterkeyhint","search");search.setAttribute("autocomplete","off");
   document.querySelector("label.search").insertAdjacentHTML("afterend",'<p id="searchInfo" class="search-info"></p>');
   let prevCategory="All Apps",searchHistoryOpen=false;
@@ -90,16 +96,18 @@ const shownCategory=value=>!value?notSpecified:value;
 
   async function load(){
     status.textContent="Loading apps…";
+    grid.setAttribute("aria-busy","true");
+    grid.innerHTML=Array.from({length:8},()=>'<article class="app-card skeleton-card" aria-hidden="true"><div class="app-icon skeleton-block"></div><span class="skeleton-line skeleton-tag"></span><h3 class="skeleton-line skeleton-title"></h3><p class="skeleton-line"></p><p class="skeleton-line skeleton-short"></p><div class="meta skeleton-line skeleton-short"></div></article>').join("");
     const [{data:apps,error:appsError},{data:catData,error:catError}]=await Promise.all([
       db.from("apps").select("id,name,category,description,version,size,icon_url,download_url,download_url2,download_name,download_name2,created_at").order("created_at",{ascending:false}),
       db.from("store_categories").select("name").order("name")
     ]);
-    if(appsError){status.textContent="Could not load apps: "+appsError.message;return;}
+    if(appsError){grid.removeAttribute("aria-busy");grid.innerHTML="";status.textContent="Could not load apps: "+appsError.message;return;}
     rows=apps||[];
     const storedNames=!catError&&catData?catData.map(c=>c.name):[];
     categoryNames=[...new Set(storedNames.filter(name=>name&&name.toLowerCase()!==notSpecified.toLowerCase()))].sort((a,b)=>a.localeCompare(b));
     if(!["All Apps","Recently Added",...categoryNames].includes(selectedCategory))selectedCategory="All Apps";
-    if(rows.length){status.innerHTML='<span class="status-icon" aria-hidden="true">\u2713</span><span class="status-text"><strong>Catalogue Connected</strong><small>Synced \u2022 '+rows.length+' app'+(rows.length===1?'':'s')+' available</small></span>';status.classList.add("status-ok");}else{status.textContent="Connected — no apps added yet.";}render();
+    if(rows.length){status.innerHTML='<span class="status-icon" aria-hidden="true">\u2713</span><span class="status-text"><strong>Catalogue Connected</strong><small>Synced \u2022 '+rows.length+' app'+(rows.length===1?'':'s')+' available</small></span>';status.classList.add("status-ok");}else{status.textContent="Connected — no apps added yet.";}grid.removeAttribute("aria-busy");render();
   }
   load().catch(error=>{status.textContent="Catalogue error: "+(error?.message||"Could not connect.");console.error(error);});
 })();

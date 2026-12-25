@@ -18,3 +18,16 @@
 .chips [hidden]{display:none!important}
 .chip-more{white-space:nowrap}
 html,body{background:#000!important}body::before,body::after{display:none!important}*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* perf/store-polish: skeleton loaders, empty state, reserved icon space */
+.app-icon{flex:0 0 58px;aspect-ratio:1/1}
+.app-icon img{display:block}
+.no-results p{margin:0 0 14px}
+.skeleton-card{pointer-events:none}
+.skeleton-block,.skeleton-line{background:var(--line);border-radius:8px;opacity:.55;animation:skeleton-pulse 1.2s ease-in-out infinite}
+.skeleton-line{display:block;height:14px;margin:10px 0}
+.skeleton-tag{width:64px;height:20px;border-radius:999px}
+.skeleton-title{width:70%;height:18px}
+.skeleton-short{width:45%}
+@keyframes skeleton-pulse{0%,100%{opacity:.35}50%{opacity:.7}}
+@media(prefers-reduced-motion:reduce){.skeleton-block,.skeleton-line{animation:none}}
