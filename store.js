@@ -6,7 +6,7 @@
   if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY){status.textContent="Setup needed: check config.js.";return;}
   const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
   document.documentElement.style.setProperty("--store-wallpaper-url","#000");
-  let rows=[],categoryNames=[],selectedCategory="All Apps",loadedLimit=20;
+  let rows=[],categoryNames=[],selectedCategory="All Apps",loadedLimit=20,catsExpanded=false;
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   // Icons live in Supabase (icon_url), not in this repo. Use the plain URL:
   // Supabase image transforms are off on this project (403), so a WebP rewrite only slows icons down.
@@ -40,8 +40,38 @@ const shownCategory=value=>!value?notSpecified:value;
       card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
     });
     const chipItems=[{name:"All Apps"},...categoryNames.map(name=>({name})),{name:"Recently Added"}];
-    cats.innerHTML=chipItems.map(c=>`<button class="chip ${c.name===selectedCategory?"selected":""}" data-cat="${esc(c.name)}">${esc(c.name)}</button>`).join("");
+    cats.innerHTML=chipItems.map(c=>`<button type="button" class="chip ${c.name===selectedCategory?"selected":""}" data-cat="${esc(c.name)}" aria-pressed="${c.name===selectedCategory}">${esc(c.name)}</button>`).join("")+'<button type="button" class="chip chip-more" id="catsMoreButton" aria-expanded="'+catsExpanded+'" aria-controls="categories" hidden>'+(catsExpanded?"Less":"More")+"</button>";
+    layoutCats();
   }
+  /* Category chips: one line + More/Less. Expanded state is session-only
+     (a plain variable, never localStorage). Measuring happens with every
+     chip temporarily shown, synchronously before paint, so nothing jumps. */
+  function layoutCats(){
+    const toggle=document.getElementById("catsMoreButton");
+    if(!toggle)return;
+    const chips=[...cats.querySelectorAll("[data-cat]")];
+    chips.forEach(c=>{c.hidden=false;});
+    toggle.hidden=false;toggle.textContent=catsExpanded?"Less":"More";toggle.setAttribute("aria-expanded",String(catsExpanded));
+    const width=cats.clientWidth;
+    if(!width){chips.forEach(c=>{c.hidden=false;});toggle.hidden=true;return;}
+    const gap=parseFloat(getComputedStyle(cats).columnGap)||8;
+    const widths=chips.map(c=>c.getBoundingClientRect().width);
+    const total=widths.reduce((a,w)=>a+w,0)+gap*Math.max(0,chips.length-1);
+    if(total<=width){toggle.hidden=true;return;}
+    if(catsExpanded)return;
+    const toggleWidth=toggle.getBoundingClientRect().width;
+    const visible=new Set();let used=toggleWidth;
+    for(let i=0;i<chips.length;i++){const add=widths[i]+gap;if(used+add>width)break;visible.add(i);used+=add;}
+    const sel=chips.findIndex(c=>c.dataset.cat===selectedCategory);
+    if(sel>=0&&!visible.has(sel)){
+      visible.add(sel);used+=widths[sel]+gap;
+      [...visible].sort((a,b)=>b-a).forEach(i=>{if(used>width&&i!==sel&&visible.size>1){visible.delete(i);used-=widths[i]+gap;}});
+    }
+    chips.forEach((c,i)=>{c.hidden=!visible.has(i);});
+  }
+  let catsResizeTimer=null;
+  window.addEventListener("resize",()=>{clearTimeout(catsResizeTimer);catsResizeTimer=setTimeout(layoutCats,100);});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layoutCats);
   /* ---------- Back button ----------
      Every screen (search, app details, settings) gets its own history entry
      with its own hash in the URL. Before this, search mode pushed no entry at
@@ -73,6 +103,7 @@ const shownCategory=value=>!value?notSpecified:value;
     screen.querySelector("[data-close]").addEventListener("click",closeDetails);
   }
   cats.addEventListener("click",e=>{
+    if(e.target.closest("#catsMoreButton")){catsExpanded=!catsExpanded;layoutCats();return;}
     const b=e.target.closest("[data-cat]");
     if(b){selectedCategory=b.dataset.cat;loadedLimit=20;render();}
   });

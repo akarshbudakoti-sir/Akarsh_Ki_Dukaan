@@ -31,3 +31,8 @@ html,body{background:#000!important}body::before,body::after{display:none!import
 .skeleton-short{width:45%}
 @keyframes skeleton-pulse{0%,100%{opacity:.35}50%{opacity:.7}}
 @media(prefers-reduced-motion:reduce){.skeleton-block,.skeleton-line{animation:none}}
+
+/* feat/category-more-less: chip row one line + More/Less, also in search view */
+.chip{font:inherit}
+.chips .chip{white-space:nowrap}
+body.search-mode main .chips#categories{display:flex!important}
