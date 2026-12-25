@@ -36,3 +36,10 @@ html,body{background:#000!important}body::before,body::after{display:none!import
 .chip{font:inherit}
 .chips .chip{white-space:nowrap}
 body.search-mode main .chips#categories{display:flex!important}
+
+/* More/Less chip: a control, not a category - dashed + bold + chevron, per theme.
+   High specificity + !important so wallpaper.css/settings.css chip rules (loaded later) don't flatten it. */
+.chips .chip.chip-more{background:transparent!important;border:1.5px dashed #9a9a9a!important;color:#fff!important;font-weight:700;box-shadow:none!important}
+html[data-theme="cream"] .chips .chip.chip-more{background:#6b4423!important;color:#fbf3e0!important;border:1.5px dashed #d9a93a!important;box-shadow:none!important}
+html[data-theme="cream"][data-mode="dark"] .chips .chip.chip-more{background:#d9a93a!important;color:#2b2103!important;border:1.5px dashed #f3ead9!important;box-shadow:none!important}
+html[data-theme="default"][data-mode="light"] .chips .chip.chip-more{background:#0b57d0!important;color:#fff!important;border:1.5px dashed #7aa7e8!important;box-shadow:none!important}

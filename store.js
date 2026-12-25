@@ -40,7 +40,7 @@ const shownCategory=value=>!value?notSpecified:value;
       card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
     });
     const chipItems=[{name:"All Apps"},...categoryNames.map(name=>({name})),{name:"Recently Added"}];
-    cats.innerHTML=chipItems.map(c=>`<button type="button" class="chip ${c.name===selectedCategory?"selected":""}" data-cat="${esc(c.name)}" aria-pressed="${c.name===selectedCategory}">${esc(c.name)}</button>`).join("")+'<button type="button" class="chip chip-more" id="catsMoreButton" aria-expanded="'+catsExpanded+'" aria-controls="categories" hidden>'+(catsExpanded?"Less":"More")+"</button>";
+    cats.innerHTML=chipItems.map(c=>`<button type="button" class="chip ${c.name===selectedCategory?"selected":""}" data-cat="${esc(c.name)}" aria-pressed="${c.name===selectedCategory}">${esc(c.name)}</button>`).join("")+'<button type="button" class="chip chip-more" id="catsMoreButton" aria-expanded="'+catsExpanded+'" aria-controls="categories" hidden>'+(catsExpanded?"Less \u25B4":"More \u25BE")+"</button>";
     layoutCats();
   }
   /* Category chips: one line + More/Less. Expanded state is session-only
@@ -51,7 +51,7 @@ const shownCategory=value=>!value?notSpecified:value;
     if(!toggle)return;
     const chips=[...cats.querySelectorAll("[data-cat]")];
     chips.forEach(c=>{c.hidden=false;});
-    toggle.hidden=false;toggle.textContent=catsExpanded?"Less":"More";toggle.setAttribute("aria-expanded",String(catsExpanded));
+    toggle.hidden=false;toggle.textContent=catsExpanded?"Less \u25B4":"More \u25BE";toggle.setAttribute("aria-expanded",String(catsExpanded));
     const width=cats.clientWidth;
     if(!width){chips.forEach(c=>{c.hidden=false;});toggle.hidden=true;return;}
     const gap=parseFloat(getComputedStyle(cats).columnGap)||8;
