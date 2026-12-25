@@ -33,9 +33,9 @@ html,body{background:#000!important}body::before,body::after{display:none!import
 @media(prefers-reduced-motion:reduce){.skeleton-block,.skeleton-line{animation:none}}
 
 /* feat/category-more-less: chip row one line + More/Less, also in search view */
-.chip{font:inherit}
+.chips .chip.chip-more{font:inherit}
 .chips .chip{white-space:nowrap}
-body.search-mode main .chips#categories{display:flex!important}
+body.search-mode.has-query main .chips#categories{display:flex!important}
 
 /* More/Less chip: a control, not a category - dashed + bold + chevron, per theme.
    High specificity + !important so wallpaper.css/settings.css chip rules (loaded later) don't flatten it. */
@@ -43,3 +43,12 @@ body.search-mode main .chips#categories{display:flex!important}
 html[data-theme="cream"] .chips .chip.chip-more{background:#6b4423!important;color:#fbf3e0!important;border:1.5px dashed #d9a93a!important;box-shadow:none!important}
 html[data-theme="cream"][data-mode="dark"] .chips .chip.chip-more{background:#d9a93a!important;color:#2b2103!important;border:1.5px dashed #f3ead9!important;box-shadow:none!important}
 html[data-theme="default"][data-mode="light"] .chips .chip.chip-more{background:#0b57d0!important;color:#fff!important;border:1.5px dashed #7aa7e8!important;box-shadow:none!important}
+
+/* Liquid glass on: settings.css [data-glass="on"] chip rules load later and tie/win
+   on specificity, flattening More/Less into a plain glass pill (white label on a
+   light fill in Cream/Light). These variants out-specify them and keep the dashed
+   outline + solid per-theme fill + readable label. */
+html[data-glass="on"] body main .chips .chip.chip-more:not(.selected){background:#26272a!important;color:#fff!important;border:1.5px dashed #9a9a9a!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-theme="cream"][data-glass="on"] body main .chips .chip.chip-more:not(.selected){background:#6b4423!important;color:#fbf3e0!important;border:1.5px dashed #d9a93a!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-theme="cream"][data-mode="dark"][data-glass="on"] body main .chips .chip.chip-more:not(.selected){background:#d9a93a!important;color:#2b2103!important;border:1.5px dashed #f3ead9!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-theme="default"][data-mode="light"][data-glass="on"] body main .chips .chip.chip-more:not(.selected){background:#0b57d0!important;color:#fff!important;border:1.5px dashed #7aa7e8!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
