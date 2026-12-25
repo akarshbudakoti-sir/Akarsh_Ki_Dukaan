@@ -57,3 +57,12 @@ html[data-theme="default"][data-mode="light"][data-glass="on"] body main .chips 
    default flex stretch was pulling 35px chips up to More's 44px. */
 .chips#categories{align-items:center}
 .chips#categories .chip{align-self:center}
+
+/* Clear (x) inside the search field: shown only while the box holds text. It is a 44px tap target pinned inside the bar's right padding, so the bar keeps its height and nothing shifts when it appears or goes. The input reserves room on the right so typed text never runs underneath the icon. */
+.search{position:relative}
+.search input{padding-right:44px}
+.search-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:none;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;opacity:.6;cursor:pointer;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+.search-clear:not([hidden]){display:grid}
+.search-clear:hover,.search-clear:active,.search-clear:focus-visible{opacity:1}
+.search-clear:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.search-clear svg{display:block;width:18px;height:18px;pointer-events:none}
