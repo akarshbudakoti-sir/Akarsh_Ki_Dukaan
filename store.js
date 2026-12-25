@@ -8,9 +8,8 @@
   document.documentElement.style.setProperty("--store-wallpaper-url","#000");
   let rows=[],categoryNames=[],selectedCategory="All Apps",loadedLimit=20;
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  // Icons live in Supabase (icon_url), not in this repo, so there are no icon files to convert here.
-  // For Supabase Storage public URLs, ask Supabase for a WebP render; onerror falls back to the original URL.
-  const webpIcon=url=>{const u=String(url||"");return u.includes("/storage/v1/object/public/")?u.replace("/storage/v1/object/public/","/storage/v1/render/image/public/")+(u.includes("?")?"&":"?")+"width=116&height=116&format=webp":u;};
+  // Icons live in Supabase (icon_url), not in this repo. Use the plain URL:
+  // Supabase image transforms are off on this project (403), so a WebP rewrite only slows icons down.
   // Extra download links: one extra URL lives in download_url2/download_name2; two or more are a JSON array of {url,name} in download_url2.
   function extraDownloads(app){const raw=String(app.download_url2||"").trim();if(!raw)return [];if(raw.charAt(0)==="["){try{const list=JSON.parse(raw);if(Array.isArray(list))return list.map(entry=>typeof entry==="string"?{url:entry,name:""}:{url:String(entry&&entry.url||"").trim(),name:String(entry&&entry.name||"").trim()}).filter(entry=>entry.url);}catch(_){}}return [{url:raw,name:String(app.download_name2||"").trim()}];}
   function formatSize(value){const text=String(value??"").trim();const match=text.match(/^(\d+(?:\.\d+)?|\.\d+)\s*(?:MB)?$/i);return match?match[1]+" MB":text;}
@@ -27,10 +26,10 @@ const shownCategory=value=>!value?notSpecified:value;
     const catShown=selectedCategory==="Recently Added"?Math.min(12,catTotal):catTotal;
     document.getElementById("count").textContent=catShown+(catShown===1?" app":" apps");
 
-    grid.innerHTML=shown.map(a=>`<article class="app-card" role="button" tabindex="0" data-app-id="${esc(a.id)}" aria-label="View details for ${esc(a.name)}"><div class="app-icon">${a.icon_url?`<img src="${esc(webpIcon(a.icon_url))}" data-fallback="${esc(a.icon_url)}" alt="" width="58" height="58" loading="lazy" decoding="async" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback;}else{this.style.display='none';}">`:esc((a.name||"A").slice(0,2).toUpperCase())}</div><span class="tag">${esc(shownCategory(a.category))}</span><h3>${esc(a.name)}</h3><p>${esc(a.description||"Tap to view app details.")}</p><div class="meta">${esc(formatVersion(a.version))} · ${esc(formatSize(a.size)||"Size unknown")}</div></article>`).join("")||"<div class=\"no-results\" role=\"status\" aria-live=\"polite\"><p>"+(q?"No apps match your search.":"No apps found in this section.")+"</p>"+(q?'<button type="button" class="chip" id="clearSearchButton">Clear search</button>':"")+"</div>";
+    grid.innerHTML=shown.map(a=>`<article class="app-card" role="button" tabindex="0" data-app-id="${esc(a.id)}" aria-label="View details for ${esc(a.name)}"><div class="app-icon">${a.icon_url?`<img src="${esc(a.icon_url)}" alt="" width="58" height="58" loading="lazy" decoding="async" onerror="this.style.display='none';">`:esc((a.name||"A").slice(0,2).toUpperCase())}</div><span class="tag">${esc(shownCategory(a.category))}</span><h3>${esc(a.name)}</h3><p>${esc(a.description||"Tap to view app details.")}</p><div class="meta">${esc(formatVersion(a.version))} · ${esc(formatSize(a.size)||"Size unknown")}</div></article>`).join("")||"<div class=\"no-results\" role=\"status\" aria-live=\"polite\"><p>"+(q?"No apps match your search.":"No apps found in this section.")+"</p>"+(q?'<button type="button" class="chip" id="clearSearchButton">Clear search</button>':"")+"</div>";
     let pager=document.getElementById("loadMoreApps");
     if(!pager){pager=document.createElement("div");pager.id="loadMoreApps";pager.className="load-more-row";grid.insertAdjacentElement("afterend",pager);}
-    pager.innerHTML=`<span class="load-count">${shown.length} of ${total} apps loaded</span>${selectedCategory!=="Recently Added"&&shown.length<total?'<button type="button" class="chip" id="loadMoreButton">Load more</button>':""}`;
+    pager.innerHTML=`${total?`<span class="load-count">${shown.length} of ${total} apps loaded</span>`:""}${selectedCategory!=="Recently Added"&&shown.length<total?'<button type="button" class="chip" id="loadMoreButton">Load more</button>':""}`;
     const loadBtn=document.getElementById("loadMoreButton");
     if(loadBtn)loadBtn.addEventListener("click",()=>{loadedLimit+=20;render();});
     const clearBtn=document.getElementById("clearSearchButton");
