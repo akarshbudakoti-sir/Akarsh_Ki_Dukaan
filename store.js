@@ -112,6 +112,20 @@ const shownCategory=value=>!value?notSpecified:value;
   let searchTimer=null;
   search.addEventListener("input",()=>{if(search.value.trim()&&!document.body.classList.contains("search-mode"))enterSearch();loadedLimit=20;clearTimeout(searchTimer);searchTimer=setTimeout(render,200);});
   search.setAttribute("type","search");search.setAttribute("enterkeyhint","search");search.setAttribute("autocomplete","off");
+  /* Clear (x) in the search field: appears with text, empties the query in one
+     tap, keeps the caret in the box and redraws the whole store. The button sits
+     inside the search label, so the press must not blur the field first. */
+  const searchClear=document.getElementById("searchClear");
+  const syncSearchClear=()=>{if(searchClear)searchClear.hidden=!search.value;};
+  if(searchClear){
+    searchClear.addEventListener("mousedown",e=>{e.preventDefault();});
+    searchClear.addEventListener("click",()=>{
+      search.value="";loadedLimit=20;syncSearchClear();render();
+      try{search.focus();}catch(_){}
+    });
+    search.addEventListener("input",syncSearchClear);
+    syncSearchClear();
+  }
   document.querySelector("label.search").insertAdjacentHTML("afterend",'<p id="searchInfo" class="search-info"></p>');
   let prevCategory="All Apps",searchHistoryOpen=false;
   function exitSearchMode(){if(!document.body.classList.contains("search-mode"))return;document.body.classList.remove("search-mode","has-query");search.value="";selectedCategory=prevCategory;loadedLimit=20;render();}
