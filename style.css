@@ -52,3 +52,8 @@ html[data-glass="on"] body main .chips .chip.chip-more:not(.selected){background
 html[data-theme="cream"][data-glass="on"] body main .chips .chip.chip-more:not(.selected){background:#6b4423!important;color:#fbf3e0!important;border:1.5px dashed #d9a93a!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-theme="cream"][data-mode="dark"][data-glass="on"] body main .chips .chip.chip-more:not(.selected){background:#d9a93a!important;color:#2b2103!important;border:1.5px dashed #f3ead9!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-theme="default"][data-mode="light"][data-glass="on"] body main .chips .chip.chip-more:not(.selected){background:#0b57d0!important;color:#fff!important;border:1.5px dashed #7aa7e8!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* Category chips keep their own height next to the taller More/Less button:
+   default flex stretch was pulling 35px chips up to More's 44px. */
+.chips#categories{align-items:center}
+.chips#categories .chip{align-self:center}
