@@ -15,6 +15,20 @@
   function formatSize(value){const text=String(value??"").trim();const match=text.match(/^(\d+(?:\.\d+)?|\.\d+)\s*(?:MB)?$/i);return match?match[1]+" MB":text;}
   function formatVersion(value){const text=String(value??"").trim();if(!text||text.toLowerCase()==="unknown")return text||"Unknown";return "v"+text.replace(/^[vV]\s*/,"");}
 const shownCategory=value=>!value?notSpecified:value;
+  /* Clear (x) in the search field: it shows only while the box holds text and
+     empties the query in one tap, keeping the caret in the box. syncSearchClear
+     also runs from render(), because the value gets cleared without an input
+     event too (the Clear search chip, leaving search mode). */
+  function syncSearchClear(){const clearButton=document.getElementById("searchClear");if(clearButton)clearButton.hidden=!search.value;}
+  (function(){
+    const clearButton=document.getElementById("searchClear");
+    if(!clearButton)return;
+    /* The button sits inside the search label: stop the press from blurring the
+       field first, or the field leaves search mode before the click lands. */
+    clearButton.addEventListener("mousedown",e=>{e.preventDefault();});
+    clearButton.addEventListener("click",()=>{search.value="";loadedLimit=20;render();try{search.focus();}catch(_){}});
+    search.addEventListener("input",syncSearchClear);
+  })();
   function render(){
     const q=search.value.trim().toLowerCase();
     let filtered=rows.filter(a=>(selectedCategory==="All Apps"||selectedCategory==="Recently Added"||shownCategory(a.category)===selectedCategory)&&`${a.name} ${shownCategory(a.category)} ${a.description||""}`.toLowerCase().includes(q));
@@ -42,6 +56,7 @@ const shownCategory=value=>!value?notSpecified:value;
     const chipItems=[{name:"All Apps"},...categoryNames.map(name=>({name})),{name:"Recently Added"}];
     cats.innerHTML=chipItems.map(c=>`<button type="button" class="chip ${c.name===selectedCategory?"selected":""}" data-cat="${esc(c.name)}" aria-pressed="${c.name===selectedCategory}">${esc(c.name)}</button>`).join("")+'<button type="button" class="chip chip-more" id="catsMoreButton" aria-expanded="'+catsExpanded+'" aria-controls="categories" hidden>'+(catsExpanded?"Less \u25B4":"More \u25BE")+"</button>";
     layoutCats();
+    syncSearchClear();
   }
   /* Category chips: one line + More/Less. Expanded state is session-only
      (a plain variable, never localStorage). Measuring happens with every
@@ -112,20 +127,6 @@ const shownCategory=value=>!value?notSpecified:value;
   let searchTimer=null;
   search.addEventListener("input",()=>{if(search.value.trim()&&!document.body.classList.contains("search-mode"))enterSearch();loadedLimit=20;clearTimeout(searchTimer);searchTimer=setTimeout(render,200);});
   search.setAttribute("type","search");search.setAttribute("enterkeyhint","search");search.setAttribute("autocomplete","off");
-  /* Clear (x) in the search field: appears with text, empties the query in one
-     tap, keeps the caret in the box and redraws the whole store. The button sits
-     inside the search label, so the press must not blur the field first. */
-  const searchClear=document.getElementById("searchClear");
-  const syncSearchClear=()=>{if(searchClear)searchClear.hidden=!search.value;};
-  if(searchClear){
-    searchClear.addEventListener("mousedown",e=>{e.preventDefault();});
-    searchClear.addEventListener("click",()=>{
-      search.value="";loadedLimit=20;syncSearchClear();render();
-      try{search.focus();}catch(_){}
-    });
-    search.addEventListener("input",syncSearchClear);
-    syncSearchClear();
-  }
   document.querySelector("label.search").insertAdjacentHTML("afterend",'<p id="searchInfo" class="search-info"></p>');
   let prevCategory="All Apps",searchHistoryOpen=false;
   function exitSearchMode(){if(!document.body.classList.contains("search-mode"))return;document.body.classList.remove("search-mode","has-query");search.value="";selectedCategory=prevCategory;loadedLimit=20;render();}
